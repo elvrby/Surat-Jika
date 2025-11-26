@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Surat untuk Kamu</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Georgia", serif;
+        background: linear-gradient(135deg, #f5f5f5 0%, #e0e0e0 100%);
+        min-height: 100vh;
+        padding: 20px;
+        overflow-x: hidden;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 40px 20px;
+      }
+
+      .title {
+        display: none;
+      }
+
+      .letters-stack {
+        position: relative;
+        width: 100%;
+        max-width: 600px;
+        height: 500px;
+        margin: 0 auto;
+        perspective: 1000px;
+      }
+
+      .letter-card {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        background: white;
+        border-radius: 15px;
+        padding: 50px 40px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        cursor: pointer;
+        transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        transform-origin: center center;
+      }
+
+      /* Cover tetap putih */
+      .letter-card[data-letter="cover"] {
+        background: white;
+      }
+
+      .letter-cover {
+        display: none;
+      }
+
+      .letter-card:hover {
+        transform: translateY(-10px) scale(1.02);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+      }
+
+      /* Cover surat - paling atas */
+      .letter-card[data-letter="cover"] {
+        transform: translateX(0) translateY(0) rotate(0deg);
+        z-index: 10;
+        background: white;
+      }
+
+      /* Posisi awal setiap surat (bertumpuk rapi di belakang cover) */
+      .letter-card[data-letter="1"] {
+        transform: translateX(0) translateY(8px) rotate(0deg);
+        z-index: 5;
+      }
+
+      .letter-card[data-letter="2"] {
+        transform: translateX(0) translateY(16px) rotate(0deg);
+        z-index: 4;
+      }
+
+      .letter-card[data-letter="3"] {
+        transform: translateX(0) translateY(24px) rotate(0deg);
+        z-index: 3;
+      }
+
+      .letter-card[data-letter="4"] {
+        transform: translateX(0) translateY(32px) rotate(0deg);
+        z-index: 2;
+      }
+
+      .letter-card[data-letter="5"] {
+        transform: translateX(0) translateY(40px) rotate(0deg);
+        z-index: 1;
+      }
+
+      /* Cover surat - hilang saat ada surat yang aktif */
+      .has-active-letter .letter-card[data-letter="cover"] {
+        transform: translateY(-150%) rotate(-5deg);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .letter-card.active {
+        transform: translateX(0) translateY(0) rotate(0deg) scale(1.05) !important;
+        z-index: 100 !important;
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+      }
+
+      /* Surat yang tidak aktif (di belakang) */
+      .letter-card.inactive {
+        transform: scale(0.8) translateY(100px) !important;
+        opacity: 0.3;
+        pointer-events: none;
+      }
+
+      /* Warna background surat */
+      .letter-card.active[data-letter="1"] {
+        background: linear-gradient(135deg, #ffcdd2 0%, #ef5350 100%);
+      }
+      .letter-card.active[data-letter="2"] {
+        background: linear-gradient(135deg, #f8bbd0 0%, #ec407a 100%);
+      }
+      .letter-card.active[data-letter="3"] {
+        background: linear-gradient(135deg, #bbdefb 0%, #42a5f5 100%);
+      }
+      .letter-card.active[data-letter="4"] {
+        background: linear-gradient(135deg, #c5e1a5 0%, #66bb6a 100%);
+      }
+      .letter-card.active[data-letter="5"] {
+        background: linear-gradient(135deg, #ffe0b2 0%, #ffa726 100%);
+      }
+
+      .letter-header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid rgba(0, 0, 0, 0.3);
+      }
+
+      .letter-title {
+        font-size: 24px;
+        color: #333;
+        margin-bottom: 10px;
+        font-weight: bold;
+      }
+
+      .letter-date {
+        color: #555;
+        font-size: 13px;
+      }
+
+      .letter-body {
+        color: #333;
+        line-height: 1.8;
+        font-size: 15px;
+        text-align: justify;
+        max-height: 280px;
+        overflow-y: auto;
+      }
+
+      .letter-body p {
+        margin-bottom: 15px;
+      }
+
+      .letter-signature {
+        text-align: right;
+        margin-top: 20px;
+        font-style: italic;
+        color: #555;
+        font-size: 14px;
+      }
+
+      /* Tombol navigasi */
+      .letter-button-container {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        z-index: 1000;
+      }
+
+      .main-button {
+        background: #333;
+        color: white;
+        border: none;
+        padding: 15px 30px;
+        border-radius: 50px;
+        font-size: 16px;
+        cursor: pointer;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        transition: all 0.3s ease;
+        font-weight: bold;
+      }
+
+      .main-button:hover {
+        background: #555;
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+      }
+
+      .letter-menu {
+        position: absolute;
+        bottom: 70px;
+        right: 0;
+        background: white;
+        border-radius: 15px;
+        padding: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        display: none;
+        min-width: 200px;
+      }
+
+      .letter-menu.active {
+        display: block;
+        animation: slideUp 0.3s ease;
+      }
+
+      @keyframes slideUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .letter-option {
+        padding: 12px 20px;
+        margin: 5px 0;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 14px;
+        color: #333;
+        border: 2px solid transparent;
+      }
+
+      .letter-option:hover {
+        transform: translateX(5px);
+      }
+
+      .letter-option.selected {
+        border-color: #333;
+        font-weight: bold;
+      }
+
+      .letter-option[data-letter="1"] {
+        background: #ffcdd2;
+      }
+      .letter-option[data-letter="1"]:hover {
+        background: #ef9a9a;
+      }
+
+      .letter-option[data-letter="2"] {
+        background: #f8bbd0;
+      }
+      .letter-option[data-letter="2"]:hover {
+        background: #f48fb1;
+      }
+
+      .letter-option[data-letter="3"] {
+        background: #bbdefb;
+      }
+      .letter-option[data-letter="3"]:hover {
+        background: #90caf9;
+      }
+
+      .letter-option[data-letter="4"] {
+        background: #c5e1a5;
+      }
+      .letter-option[data-letter="4"]:hover {
+        background: #aed581;
+      }
+
+      .letter-option[data-letter="5"] {
+        background: #ffe0b2;
+      }
+      .letter-option[data-letter="5"]:hover {
+        background: #ffcc80;
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .title {
+          font-size: 24px;
+          margin-bottom: 30px;
+        }
+
+        .letters-stack {
+          height: 450px;
+        }
+
+        .letter-card {
+          padding: 30px 25px;
+        }
+
+        .letter-card[data-letter="1"] {
+          transform: translateX(0) translateY(8px) rotate(0deg);
+        }
+
+        .letter-card[data-letter="2"] {
+          transform: translateX(0) translateY(16px) rotate(0deg);
+        }
+
+        .letter-card[data-letter="3"] {
+          transform: translateX(0) translateY(24px) rotate(0deg);
+        }
+
+        .letter-card[data-letter="4"] {
+          transform: translateX(0) translateY(32px) rotate(0deg);
+        }
+
+        .letter-card[data-letter="5"] {
+          transform: translateX(0) translateY(40px) rotate(0deg);
+        }
+
+        .letter-title {
+          font-size: 20px;
+        }
+
+        .letter-body {
+          font-size: 14px;
+          max-height: 220px;
+        }
+
+        .letter-button-container {
+          bottom: 20px;
+          right: 50%;
+          transform: translateX(50%);
+        }
+
+        .letter-menu {
+          right: 50%;
+          transform: translateX(50%);
+          bottom: 80px;
+        }
+
+        .letter-menu.active {
+          transform: translateX(50%);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="letters-stack" id="lettersStack">
+        <!-- Cover Surat - Tampilan Pertama -->
+        <div class="letter-card" data-letter="cover">
+          <div class="letter-header">
+            <h2 class="letter-title">Read this letter if</h2>
+          </div>
+          <div class="letter-body" style="text-align: center; display: flex; align-items: center; justify-content: center; height: 100%">
+            <p style="font-size: 18px; color: #666">choose the letter</p>
+          </div>
+        </div>
+
+        <!-- Surat 1 -->
+        <div class="letter-card" data-letter="1" onclick="selectLetter(1)">
+          <div class="letter-cover">
+            <p class="letter-cover-text">Baca surat surat ini jika</p>
+          </div>
+          <div class="letter-content">
+            <div class="letter-header">
+              <h2 class="letter-title">Anger Control</h2>
+              <p class="letter-date">You feel angry</p>
+            </div>
+            <div class="letter-body">
+              <p>For you that reading this now,</p>
+              <p>Anger is a powerful emotion, but it doesn't have to control you. Take a deep breath and remember that it's okay to feel angry, but it's important to express it in a healthy way.</p>
+              <p>Find a safe space to release your anger, whether it's through art, writing, or talking to someone you trust. You are not alone in this.</p>
+              <p class="letter-signature">- Alfa</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Surat 2 -->
+        <div class="letter-card" data-letter="2" onclick="selectLetter(2)">
+          <div class="letter-cover">
+            <p class="letter-cover-text">Baca surat surat ini jika</p>
+          </div>
+          <div class="letter-content">
+            <div class="letter-header">
+              <h2 class="letter-title">Feel Loved</h2>
+              <p class="letter-date">when you feel loved by somebody</p>
+            </div>
+            <div class="letter-body">
+              <p>For you that are now falling in love,</p>
+              <p>Happiness is simple. It exists in a cup of coffee in the morning, in the smile of someone we love, and in the little moments we often forget.</p>
+              <p>Don't wait for big things to feel happy. Find the magic in the small things around you, and your life will be filled with joy.</p>
+              <p class="letter-signature">- Alfa</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Surat 3 -->
+        <div class="letter-card" data-letter="3" onclick="selectLetter(3)">
+          <div class="letter-cover">
+            <p class="letter-cover-text">Baca surat surat ini jika</p>
+          </div>
+          <div class="letter-content">
+            <div class="letter-header">
+              <h2 class="letter-title">Feeling Sad</h2>
+              <p class="letter-date">All Sadness will be gone</p>
+            </div>
+            <div class="letter-body">
+              <p>For you that feeling sad,</p>
+              <p>You are stronger than you think. Every storm you have been through has shaped you into a resilient person. Never underestimate your own strength.</p>
+              <p>When the world feels heavy, remember that you have overcome the toughest days before. You can, you are capable, and you will succeed.</p>
+              <p class="letter-signature">- Believe in yourself</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Surat 4 -->
+        <div class="letter-card" data-letter="4" onclick="selectLetter(4)">
+          <div class="letter-cover">
+            <p class="letter-cover-text">Baca surat surat ini jika</p>
+          </div>
+          <div class="letter-content">
+            <div class="letter-header">
+              <h2 class="letter-title">Feeling Happy</h2>
+              <p class="letter-date">If i could wish, i always want to see you happy</p>
+            </div>
+            <div class="letter-body">
+              <p>Read this when you feel happy,</p>
+              <p>
+                I’m really happy to see you in such a good mood today. Moments like this are precious, and you deserve every bit of the joy you're feeling. I hope the happiness you have right now stays with you for a long time and continues
+                to grow. Enjoy it fully — laugh, smile, and let yourself feel light. Seeing you happy also brings warmth to the people around you. I’m truly glad for you.
+              </p>
+
+              <p class="letter-signature">- Alfa</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Surat 5 -->
+        <div class="letter-card" data-letter="5" onclick="selectLetter(5)">
+          <div class="letter-cover">
+            <p class="letter-cover-text">Baca surat surat ini jika</p>
+          </div>
+          <div class="letter-content">
+            <div class="letter-header">
+              <h2 class="letter-title">Happy Birthday</h2>
+              <p class="letter-date">27 November 2006</p>
+            </div>
+            <div class="letter-body">
+              <p>Read this when today is your birthday,</p>
+              <p>
+                Happy Birthday! Today is your special day, and I hope it brings you all the joy, warmth, and love you truly deserve. May every moment today remind you of how precious you are — not just to yourself, but to the people around
+                you. I hope this new year of your life is filled with good surprises, meaningful memories, and dreams that come closer each day. Celebrate yourself, enjoy every moment, and let happiness find you in the simplest ways.
+                Wishing you a beautiful year ahead.
+              </p>
+              <p>and always remember how loved you are.</p>
+              <p class="letter-signature">- Alfa</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="letter-button-container">
+        <div class="letter-menu" id="letterMenu">
+          <div class="letter-option" data-letter="1" onclick="selectLetter(1)">When You Feel Angry</div>
+          <div class="letter-option" data-letter="2" onclick="selectLetter(2)">When You Feel Loved</div>
+          <div class="letter-option" data-letter="3" onclick="selectLetter(3)">When You Feel Sad</div>
+          <div class="letter-option" data-letter="4" onclick="selectLetter(4)">When You Feel Happy</div>
+          <div class="letter-option" data-letter="5" onclick="selectLetter(5)">When Your Birthday</div>
+        </div>
+        <button class="main-button" onclick="toggleMenu()">📬 Choose Letter</button>
+      </div>
+    </div>
+
+    <script>
+      let currentLetter = null;
+
+      function toggleMenu() {
+        const menu = document.getElementById("letterMenu");
+        menu.classList.toggle("active");
+      }
+
+      function selectLetter(num) {
+        const allCards = document.querySelectorAll(".letter-card");
+        const allOptions = document.querySelectorAll(".letter-option");
+        const lettersStack = document.getElementById("lettersStack");
+
+        // Reset semua surat
+        allCards.forEach((card) => {
+          card.classList.remove("active", "inactive");
+        });
+
+        // Reset semua option
+        allOptions.forEach((opt) => {
+          opt.classList.remove("selected");
+        });
+
+        // Jika klik surat yang sama, reset ke posisi awal
+        if (currentLetter === num) {
+          currentLetter = null;
+          lettersStack.classList.remove("has-active-letter");
+          toggleMenu();
+          return;
+        }
+
+        // Tambahkan class untuk menyembunyikan cover
+        lettersStack.classList.add("has-active-letter");
+
+        // Aktifkan surat yang dipilih
+        const selectedCard = document.querySelector(`.letter-card[data-letter="${num}"]`);
+        selectedCard.classList.add("active");
+
+        // Nonaktifkan surat lainnya (kecuali cover)
+        allCards.forEach((card) => {
+          const letterNum = card.getAttribute("data-letter");
+          if (letterNum != num && letterNum !== "cover") {
+            card.classList.add("inactive");
+          }
+        });
+
+        // Tandai option yang dipilih
+        const selectedOption = document.querySelector(`.letter-option[data-letter="${num}"]`);
+        selectedOption.classList.add("selected");
+
+        currentLetter = num;
+
+        // Tutup menu
+        const menu = document.getElementById("letterMenu");
+        menu.classList.remove("active");
+      }
+
+      // Tutup menu ketika klik di luar
+      document.addEventListener("click", function (event) {
+        const menu = document.getElementById("letterMenu");
+        const button = document.querySelector(".main-button");
+
+        if (!menu.contains(event.target) && !button.contains(event.target)) {
+          menu.classList.remove("active");
+        }
+      });
+    </script>
+  </body>
+</html>
